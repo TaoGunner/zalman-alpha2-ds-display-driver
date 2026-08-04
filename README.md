@@ -13,6 +13,16 @@ HWCX-TECH): цветной экран 320×320 на помпе СЖО. Подд�
 картинок (JPEG), тем `.th`, RLE-оверлей для системной информации, яркость и
 поворот.
 
+<p align="center">
+  <img src="docs/images/zalman-waterblock.png" alt="Zalman Alpha 2 DS"><br>
+  <em>Помпа СЖО Zalman Alpha 2 DS со встроенным дисплеем.</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/display-status.png" alt="Кадр статуса на дисплее"><br>
+  <em>Пример RLE-оверлея: строки с полосами (HeatColor) и имена CPU/GPU.</em>
+</p>
+
 ## Возможности
 
 - **Handshake** — полная инициализация USB (CDC-init → VRFY → токен → ACK)
@@ -95,7 +105,7 @@ sudo ./install.sh
 | Флаг | По умолчанию | Описание |
 |------|--------------|----------|
 | `-interval` | `1s` | период обновления оверлея |
-| `-brightness` | `100` | яркость, 0–100 |
+| `-brightness` | `100` | яркость, 10–100 (ниже 10 экран нечитаем, значение зажимается) |
 | `-rotation` | `0` | поворот, градусы (0, 90, 180, 270) |
 
 ## Установка как сервис
@@ -190,7 +200,9 @@ zalman-alpha2-ds-display-driver/
 │   └── assets/               — встроенные фоны (JPEG) и тема cat.th
 ├── docs/
 │   ├── ZALMAN_ALPHA2_DS_PROTOCOL_RU.md
-│   └── ZALMAN_ALPHA2_DS_PROTOCOL_EN.md
+│   ├── ZALMAN_ALPHA2_DS_PROTOCOL_EN.md
+│   └── images/                — скриншоты кадра статуса (display-status.png)
+├── main_test.go               — тесты run()/reconnect на фейковом Display
 ├── 99-zalman-alpha2-ds.rules — udev-правило
 ├── zalman-alpha2-ds.service  — systemd unit
 ├── install.sh                — скрипт установки (udev + systemd)
@@ -222,8 +234,9 @@ make test
 
 2. **Подготовка** — яркость, поворот (персистентный), чёрный фон для оверлея.
 
-3. **Keep-alive** — каждые 500 мс шлётся `08 FF 64`, иначе подсветка гаснет
-   через ~1 с.
+3. **Keep-alive** — каждые 500 мс шлётся команда яркости `08 FF <уровень>`
+   (по умолчанию `0x64` = 100, уровень из `-brightness` сохраняется), иначе
+   подсветка гаснет через ~1 с.
 
 4. **Оверлей** — каждые `-interval` секунд (по умолчанию 1 с) `render()` читает
    датчики (CPU temp/load/модель, RAM, DISK, GPU temp/вентилятор/память) в

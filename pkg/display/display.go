@@ -66,6 +66,7 @@ type usbDisplay struct {
 	cfg          *gousb.Config
 	intf         *gousb.Interface // data interface (1)
 	out          *gousb.OutEndpoint
+	brightness   uint8 // last level from SetBrightness, re-asserted by keepalive
 	isHandshaked bool
 	isStreaming  bool
 	isClosed     bool
@@ -85,6 +86,8 @@ func (d *usbDisplay) ready() error {
 	return nil
 }
 
+// New returns a Display in the disconnected state; call Handshake to open
+// the USB connection.
 func New() Display {
-	return &usbDisplay{}
+	return &usbDisplay{brightness: maxBrightness}
 }

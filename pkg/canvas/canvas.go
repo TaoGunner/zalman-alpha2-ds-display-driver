@@ -200,6 +200,8 @@ func (c *Canvas) EncodeRLE() []byte {
 	return rle.EncodeRLE(c.rgba)
 }
 
+// inTriangle reports whether (x, y) is inside the triangle: the point is on
+// the same side of every edge (same sign of the three cross products).
 func inTriangle(x, y, x0, y0, x1, y1, x2, y2 int) bool {
 	s1 := (x1-x0)*(y-y0) - (y1-y0)*(x-x0)
 	s2 := (x2-x1)*(y-y1) - (y2-y1)*(x-x1)

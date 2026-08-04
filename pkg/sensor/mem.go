@@ -23,6 +23,7 @@ type MemSensor interface {
 
 type memSensor struct{}
 
+// NewMemSensor creates a MemSensor that reads /proc/meminfo on demand.
 func NewMemSensor() MemSensor {
 	return &memSensor{}
 }

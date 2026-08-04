@@ -28,6 +28,8 @@ func EncodeRLE(img *image.RGBA) []byte {
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			off := img.PixOffset(x, y)
+			// Scan the row for a run of equal pixels (runs never span rows —
+			// the display consumes pixels line by line, so this is a safe bound).
 			runStart := x
 			for x+1 < w {
 				if !pixelsEqual(img.Pix[off:off+4], img.Pix[img.PixOffset(x+1, y):img.PixOffset(x+1, y)+4]) {
@@ -38,10 +40,14 @@ func EncodeRLE(img *image.RGBA) []byte {
 			runLen := x - runStart + 1
 			c := img.Pix[off : off+4]
 			if runLen >= 2 {
+				// A run is emitted as a fill record (OP 02); pending literals
+				// must be flushed first so the pixel order stays correct.
 				flushLit()
 				data = append(data, byte(runLen), byte(runLen>>8), byte(runLen>>16), 0x02)
 				data = append(data, c[2], c[1], c[0], c[3])
 			} else {
+				// Single pixels accumulate into one literal record (OP 01),
+				// flushed when it grows too large for one record.
 				lit = append(lit, c[2], c[1], c[0], c[3])
 				if len(lit)/4 >= 4096 {
 					flushLit()

@@ -47,8 +47,8 @@ func (d *usbDisplay) SetBackground(jpeg []byte) error {
 		return err
 	}
 	// The backlight turns off ~1 s after the last command; re-assert it at
-	// full brightness right after the commit.
-	return d.writeCMD([]byte{0x08, 0xFF, maxBrightness})
+	// the stored brightness right after the commit.
+	return d.writeCMD([]byte{0x08, 0xFF, d.brightness})
 }
 
 // SetTheme flashes all theme frames into the display flash (CMD 02 mode
@@ -82,7 +82,7 @@ func (d *usbDisplay) SetTheme(theme *Theme) error {
 	lastKeepAlive := time.Now()
 	for _, f := range theme.Frames {
 		if time.Since(lastKeepAlive) >= time.Second {
-			if err := d.writeCMD([]byte{0x08, 0xFF, maxBrightness}); err != nil {
+			if err := d.writeCMD([]byte{0x08, 0xFF, d.brightness}); err != nil {
 				return err
 			}
 			lastKeepAlive = time.Now()
@@ -102,7 +102,7 @@ func (d *usbDisplay) SetTheme(theme *Theme) error {
 	if err := d.writeCMD([]byte{0x06, 0, 0, 0}); err != nil {
 		return err
 	}
-	return d.writeCMD([]byte{0x08, 0xFF, maxBrightness})
+	return d.writeCMD([]byte{0x08, 0xFF, d.brightness})
 }
 
 // StartStream enters live-stream mode (CMD 02, mode 0xF1). Frames are pushed
@@ -142,7 +142,7 @@ func (d *usbDisplay) StreamFrame(jpeg []byte) error {
 	if err := d.writeSize(len(jpeg)); err != nil {
 		return err
 	}
-	_, err := d.out.Write(jpeg)
+	_, err := d.write(jpeg)
 	return err
 }
 

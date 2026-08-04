@@ -55,12 +55,16 @@ func Render(s Snapshot) []byte {
 	return buildCanvas(s).EncodeRLE()
 }
 
+// row is one rendered line: a 2x label on the left and a heat-colored bar
+// with barText centered on the right. An empty barText falls back to "N%".
 type row struct {
 	label   string
 	pct     float64
 	barText string
 }
 
+// rowsFor builds the row list from a snapshot, skipping sensors that are
+// missing (Has* unset) or have no meaningful total.
 func rowsFor(s Snapshot) []row {
 	var rows []row
 	if s.HasCPU {
@@ -78,6 +82,7 @@ func rowsFor(s Snapshot) []row {
 		rows = append(rows, row{label: "DISK", pct: pct, barText: fmt.Sprintf("%.1f/%.1f GB", gb(s.DiskUsed), gb(s.DiskTotal))})
 	}
 	for i, g := range s.GPUs {
+		// With several GPUs, number them (GPU0, GPU1, …); a single GPU stays "GPU".
 		prefix := "GPU"
 		if len(s.GPUs) > 1 {
 			prefix = fmt.Sprintf("GPU%d", i)
@@ -94,6 +99,9 @@ func rowsFor(s Snapshot) []row {
 	return rows
 }
 
+// buildCanvas draws the whole frame: model names in gray at the top, then
+// one row (label + bar) per sensor below. Rows that would fall off the bottom
+// of the screen are dropped.
 func buildCanvas(s Snapshot) *canvas.Canvas {
 	c := canvas.New(width, height)
 	c.Clear()
@@ -123,6 +131,8 @@ func buildCanvas(s Snapshot) *canvas.Canvas {
 	return c
 }
 
+// drawRow draws one label + bar line. The bar starts right after the label
+// (with a small gap); if the label leaves no room the bar gets a minimum width.
 func drawRow(c *canvas.Canvas, y int, r row) {
 	tw := canvas.TextWidth(r.label, 2)
 	c.DrawText(10, y, 2, r.label, canvas.RGB(255, 255, 255))
@@ -155,6 +165,7 @@ func barPct(min, max, cur float64) float64 {
 	return clampPct((cur - min) / (max - min) * 100)
 }
 
+// clampPct bounds a percentage to 0–100.
 func clampPct(p float64) float64 {
 	if p < 0 {
 		return 0
@@ -165,10 +176,12 @@ func clampPct(p float64) float64 {
 	return p
 }
 
+// gb converts a byte count to GiB for display.
 func gb(b uint64) float64 {
 	return float64(b) / (1024 * 1024 * 1024)
 }
 
+// fanLabel renders the fan reading: RPM when available, otherwise percent.
 func fanLabel(rpm, pct uint32) string {
 	if rpm > 0 {
 		return fmt.Sprintf("%d RPM", rpm)

@@ -25,7 +25,8 @@ func clampBrightness(level uint8) uint8 {
 }
 
 // SetBrightness sets the backlight brightness (CMD 08, brightness field).
-// The level is clamped to 10–100.
+// The level is clamped to 10–100 and stored; the keepalive and background
+// re-assertions reuse it so a user-set level survives the next command.
 func (d *usbDisplay) SetBrightness(level uint8) error {
 	level = clampBrightness(level)
 
@@ -35,6 +36,7 @@ func (d *usbDisplay) SetBrightness(level uint8) error {
 	if err := d.ready(); err != nil {
 		return err
 	}
+	d.brightness = level
 	// P1=0xFF (keep rotation), P2=level.
 	return d.writeCMD([]byte{0x08, 0xFF, level})
 }
@@ -83,7 +85,7 @@ func (d *usbDisplay) StartKeepAlive(interval time.Duration) (stop func(), done <
 				d.mu.Lock()
 				err := d.ready()
 				if err == nil {
-					err = d.writeCMD([]byte{0x08, 0xFF, maxBrightness})
+					err = d.writeCMD([]byte{0x08, 0xFF, d.brightness})
 				}
 				d.mu.Unlock()
 				if err != nil {
