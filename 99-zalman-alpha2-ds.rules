@@ -1,0 +1,4 @@
+# Zalman Alpha 2 DS LCD-display (VID:PID 0483:5740)
+# Detach from ModemManager + give libusb access
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ENV{ID_MM_DEVICE_IGNORE}="1", MODE="0666"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", MODE="0666"
